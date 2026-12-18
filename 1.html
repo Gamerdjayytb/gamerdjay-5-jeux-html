@@ -1,151 +1,1102 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mini GTA 6 HTML fan-made — gamerdjay</title>
-<style>body{margin:0;font-family:system-ui,Arial;background:#18002e;color:#fff;text-align:center;padding:12px}
-canvas{background:#79c98a;border:3px solid #ff4fd8;border-radius:12px;max-width:97vw;height:auto;touch-action:none}
-a{color:#ff9ae6}button{font-size:20px;padding:10px 16px;margin:3px;border-radius:12px;border:0;background:#ff4fd8;color:#fff;font-weight:700;cursor:pointer;touch-action:none}
-.hud{font-size:18px}.warn{opacity:.75;font-size:13px}</style></head><body>
-<h1>🌴 Mini GTA 6 HTML <small>(fan-made, non officiel)</small></h1>
-<p><a href="index.html">← Retour aux jeux</a></p>
-<p class="hud">💰 <b id="money">0</b> $ &nbsp; ⭐ <b id="stars">0</b> &nbsp; ❤️ <b id="hp">100</b> &nbsp; <span id="mission"></span></p>
-<canvas id="c" width="860" height="560"></canvas>
-<p><b>ZQSD / flèches</b> : bouger / conduire · <b>E</b> : entrer/sortir d'une voiture · <b>Shift</b> : courir<br>
-Ramasse le colis 💰 puis livre-le au point jaune. Voler une voiture ou foncer dans les autres attire la police !</p>
-<div><button data-k="up">⬆️</button><br><button data-k="left">⬅️</button><button data-k="down">⬇️</button><button data-k="right">➡️</button>
-<button id="btnE">🚗 E</button></div>
-<p class="warn">Jeu de fan créé par gamerdjay. Aucun asset officiel. GTA est une marque de Take-Two Interactive ; ce jeu n'est ni affilié ni approuvé par Rockstar Games ou Take-Two.</p>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mini GTA 6 3D fan-made — gamerdjay</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#2b1055;
+    font-family:'Segoe UI',system-ui,Arial,sans-serif; color:#fff;
+    -webkit-user-select:none; user-select:none; touch-action:none; }
+  #jeu { position:fixed; inset:0; }
+  canvas.webgl { display:block; }
+  .hud { position:fixed; z-index:10; pointer-events:none; text-shadow:0 2px 6px rgba(0,0,0,.7); }
+  #infos { top:12px; left:14px; }
+  #argent { font-size:30px; font-weight:800; color:#7CFC9A; letter-spacing:1px; }
+  #etoiles { font-size:24px; letter-spacing:3px; color:#ffd93b; min-height:30px; }
+  #mission { margin-top:4px; font-size:16px; font-weight:600; background:rgba(20,8,50,.55);
+    padding:6px 12px; border-radius:10px; display:inline-block; }
+  #titre { top:12px; left:50%; transform:translateX(-50%); text-align:center;
+    font-size:15px; font-weight:700; opacity:.9; white-space:nowrap; }
+  #minicarte { top:12px; right:12px; width:150px; height:150px; border-radius:50%;
+    border:3px solid rgba(255,255,255,.75); box-shadow:0 4px 18px rgba(0,0,0,.5);
+    background:#173a2e; }
+  #controles { bottom:10px; left:50%; transform:translateX(-50%); text-align:center;
+    font-size:13px; background:rgba(20,8,50,.55); padding:6px 14px; border-radius:10px;
+    white-space:nowrap; max-width:96vw; overflow:hidden; text-overflow:ellipsis; }
+  #message { top:22%; left:50%; transform:translate(-50%,-50%); font-size:34px;
+    font-weight:900; text-align:center; opacity:0; transition:opacity .25s;
+    color:#ffe66d; width:94vw; }
+  #arrete { top:58%; left:50%; transform:translateX(-50%); width:min(340px,80vw);
+    display:none; text-align:center; font-weight:800; font-size:17px; }
+  #barreArreteFond { height:14px; background:rgba(255,255,255,.25); border-radius:8px;
+    margin-top:6px; overflow:hidden; }
+  #barreArrete { height:100%; width:0%; background:linear-gradient(90deg,#ff4757,#ff6b81); }
+  #erreur { position:fixed; inset:0; z-index:50; display:none; align-items:center;
+    justify-content:center; text-align:center; padding:24px;
+    background:linear-gradient(180deg,#3a1c71,#d76d77,#ffaf7b); font-size:19px; line-height:1.5; }
+  .tactile { position:fixed; z-index:20; display:none; gap:10px; }
+  #tactileGauche { left:14px; bottom:56px; }
+  #tactileDroite { right:14px; bottom:56px; align-items:flex-end; }
+  .tactile button { width:62px; height:62px; border-radius:50%; border:2px solid rgba(255,255,255,.7);
+    background:rgba(20,8,50,.55); color:#fff; font-size:24px; font-weight:800;
+    touch-action:none; -webkit-tap-highlight-color:transparent; }
+  .tactile button:active { background:rgba(255,120,180,.65); }
+  #btnE { width:74px; height:74px; font-size:26px; background:rgba(255,170,0,.55); }
+  @media (pointer:coarse) {
+    .tactile { display:flex; }
+    #controles { display:none; }
+    #minicarte { width:104px; height:104px; }
+    #argent { font-size:23px; }
+    #titre { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="jeu"></div>
+
+<div class="hud" id="infos">
+  <div id="argent">💵 100 $</div>
+  <div id="etoiles"></div>
+  <div id="mission">🎯 Mission : va au point jaune !</div>
+</div>
+<div class="hud" id="titre">🌴 Mini GTA 6 3D fan-made — non officiel</div>
+<canvas class="hud" id="minicarte" width="300" height="300"></canvas>
+<div class="hud" id="message"></div>
+<div class="hud" id="arrete">🚔 La police t'attrape… échappe-toi !
+  <div id="barreArreteFond"><div id="barreArrete"></div></div>
+</div>
+<div class="hud" id="controles">ZQSD / flèches : bouger &amp; conduire · <b>Shift</b> : courir · <b>E</b> : entrer / sortir d'une voiture · Glisser la souris : caméra</div>
+
+<div class="tactile" id="tactileGauche">
+  <button id="btnGauche" aria-label="Gauche">◀</button>
+  <button id="btnAvancer" aria-label="Avancer">▲</button>
+  <button id="btnDroite" aria-label="Droite">▶</button>
+</div>
+<div class="tactile" id="tactileDroite">
+  <button id="btnReculer" aria-label="Reculer">▼</button>
+  <button id="btnE" aria-label="Entrer ou sortir de la voiture">E</button>
+</div>
+
+<div id="erreur"><div>
+  😢 <b>Impossible de charger la 3D.</b><br>
+  Ce jeu a besoin d'une connexion internet pour charger le moteur 3D (Three.js).<br>
+  Vérifie ta connexion, puis recharge la page.
+</div></div>
+
+<script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
 <script>
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const W=2400,H=1800,keys={};
-let money=0,wanted=0,hp=100,hasPackage=false,frame=0,msg='',msgT=0;
-const player={x:300,y:300,r:14,speed:3.4,angle:0};
-let inCar=null;
-// Bâtiments (blocs entre les routes). Routes tous les 300 px.
-const buildings=[];
-for(let bx=0;bx<8;bx++)for(let by=0;by<6;by++){
-  if((bx+by)%7===3)continue; // quelques parcs/plages
-  buildings.push({x:bx*300+55,y:by*300+55,w:190,h:190,
-    color:['#ffd6f2','#c9f2ff','#fff3b0','#d8ffd0','#e3d0ff'][(bx*3+by)%5],emoji:['🏨','🏢','🌴','🏪','🎰','🏠'][(bx+by*2)%6]});
-}
-const CAR_COLORS=['#ff4f6d','#35a7ff','#ffd60a','#9b5cff','#35d461','#ff9f1c','#ffffff'];
-let cars=[];
-function spawnCars(){cars=[];for(let i=0;i<14;i++){
-  const horiz=i%2===0,road=Math.floor(Math.random()*6)*300+18;
-  cars.push({x:horiz?Math.random()*W:road+(i%3)*26,y:horiz?road+(i%3)*26:Math.random()*H,
-    angle:horiz?0:Math.PI/2,speed:0,color:CAR_COLORS[i%CAR_COLORS.length],parked:i<8,police:false});
-}}
-spawnCars();
-let police=[];
-let pkg={x:0,y:0},drop={x:0,y:0};
-function freeSpot(){let p;do{p={x:60+Math.random()*(W-120),y:60+Math.random()*(H-120)}}
-  while(buildings.some(b=>p.x>b.x-20&&p.x<b.x+b.w+20&&p.y>b.y-20&&p.y<b.y+b.h+20));return p}
-function newMission(){pkg=freeSpot();drop=freeSpot()}
-newMission();
-function say(t){msg=t;msgT=240}
-function collide(e,r){e.x=Math.max(r,Math.min(W-r,e.x));e.y=Math.max(r,Math.min(H-r,e.y));
-  for(const b of buildings){const cx=Math.max(b.x,Math.min(b.x+b.w,e.x)),cy=Math.max(b.y,Math.min(b.y+b.h,e.y));
-    const dx=e.x-cx,dy=e.y-cy,d2=dx*dx+dy*dy;
-    if(d2<r*r){if(d2===0){e.x=b.x-r}else{const d=Math.sqrt(d2);e.x=cx+dx/d*r;e.y=cy+dy/d*r}}}}
-function addWanted(n){wanted=Math.min(5,wanted+n);syncPolice()}
-function syncPolice(){while(police.length<wanted)police.push({x:player.x+500*(Math.random()<.5?-1:1),y:player.y+400*(Math.random()<.5?-1:1),angle:0,speed:0,color:'#ffffff',police:true});
-  police.length=wanted}
-function toggleCar(){
-  if(inCar){player.x=inCar.x+34;player.y=inCar.y;collide(player,player.r);inCar.speed=0;inCar=null;say('🚶 À pied !');return}
-  let best=null,bd=70;for(const c of cars){const d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;best=c}}
-  if(best){inCar=best;if(best.parked){best.parked=false;addWanted(1);say('🚗 Voiture « empruntée »… la police arrive ! ⭐')}
-    else say('🚗 Tu conduis ! E pour sortir')}
-  else say('Approche-toi d\'une voiture puis appuie sur E');
-}
-function update(){frame++;
-  const up=keys.up,down=keys.down,left=keys.left,right=keys.right;
-  if(inCar){const c=inCar;
-    if(up)c.speed=Math.min(9,c.speed+.22);else if(down)c.speed=Math.max(-4,c.speed-.3);else c.speed*=.96;
-    if(Math.abs(c.speed)>.4){if(left)c.angle-=.045*Math.sign(c.speed);if(right)c.angle+=.045*Math.sign(c.speed)}
-    const ox=c.x,oy=c.y;c.x+=Math.cos(c.angle)*c.speed;c.y+=Math.sin(c.angle)*c.speed;collide(c,24);
-    if((c.x===ox&&c.speed!==0)||(c.y===oy&&c.speed!==0))c.speed*=.5;
-    player.x=c.x;player.y=c.y;
-    for(const o of cars){if(o!==c&&Math.hypot(o.x-c.x,o.y-c.y)<46&&Math.abs(c.speed)>3){
-      o.x+=Math.cos(c.angle)*8;o.y+=Math.sin(c.angle)*8;c.speed*=.45;addWanted(1);say('💥 Accident ! La police est alertée ⭐');break}}
-  }else{let dx=(right?1:0)-(left?1:0),dy=(down?1:0)-(up?1:0);
-    if(dx||dy){const l=Math.hypot(dx,dy),sp=player.speed*(keys.shift?1.7:1);
-      player.x+=dx/l*sp;player.y+=dy/l*sp;player.angle=Math.atan2(dy,dx);collide(player,player.r)}}
-  // voitures de circulation
-  for(const c of cars){if(c.parked||c===inCar)continue;
-    c.x+=Math.cos(c.angle)*1.8;c.y+=Math.sin(c.angle)*1.8;
-    if(c.x<20)c.x=W-20;if(c.x>W-20)c.x=20;if(c.y<20)c.y=H-20;if(c.y>H-20)c.y=20}
-  // police
-  for(const p of police){const a=Math.atan2(player.y-p.y,player.x-p.x);p.angle=a;
-    p.speed=Math.min(inCar?8.4:5.2,p.speed+.15);p.x+=Math.cos(a)*p.speed;p.y+=Math.sin(a)*p.speed;collide(p,24);
-    if(Math.hypot(p.x-player.x,p.y-player.y)<44){hp-=.55;if(frame%50===0)say('🚓 La police te rattrape, fuis !')}}
-  if(wanted>0&&frame%900===0){wanted--;syncPolice();say('⭐ La police perd ta trace…')}
-  if(hp<=0){hp=100;wanted=0;police=[];money=Math.max(0,money-100);inCar=null;player.x=300;player.y=300;say('🚔 Arrêté ! -100 $. Tu repars libre.')}
-  // mission
-  const target=hasPackage?drop:pkg;
-  if(Math.hypot(target.x-player.x,target.y-player.y)<42){
-    if(!hasPackage){hasPackage=true;say('📦 Colis récupéré ! Livre-le au point jaune 🟡')}
-    else{hasPackage=false;const gain=100+Math.floor(Math.random()*150);money+=gain;say('💰 Livraison réussie : +'+gain+' $ !');newMission()}}
-  if(msgT>0)msgT--;
-  document.getElementById('money').textContent=money;
-  document.getElementById('stars').textContent=wanted;
-  document.getElementById('hp').textContent=Math.ceil(hp);
-  document.getElementById('mission').textContent=msgT>0?msg:(hasPackage?'📦 Livre le colis au point jaune':'📦 Va chercher le colis 💰');
-}
-function drawCar(c,camX,camY){ctx.save();ctx.translate(c.x-camX,c.y-camY);ctx.rotate(c.angle);
-  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.roundRect(-26,-13,56,30,10);ctx.fill();
-  ctx.fillStyle=c.police?'#ffffff':c.color;ctx.beginPath();ctx.roundRect(-28,-16,56,32,10);ctx.fill();
-  ctx.fillStyle='#bfe9ff';ctx.beginPath();ctx.roundRect(-8,-13,20,26,5);ctx.fill();
-  ctx.fillStyle='#111';[[-20,-19],[12,-19],[-20,13],[12,13]].forEach(w=>ctx.fillRect(w[0],w[1],13,7));
-  if(c.police){ctx.fillStyle='#123';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText('POLICE',0,3);
-    ctx.fillStyle=frame%20<10?'#ff2222':'#2244ff';ctx.beginPath();ctx.arc(0,0,6,0,7);ctx.fill()}
-  ctx.restore()}
-function draw(){
-  const camX=Math.max(0,Math.min(W-860,player.x-430)),camY=Math.max(0,Math.min(H-560,player.y-280));
-  ctx.fillStyle='#79c98a';ctx.fillRect(0,0,860,560);
-  // plage à l'est
-  ctx.fillStyle='#f7e3a1';ctx.fillRect(W-180-camX,0,180,560);
-  ctx.fillStyle='#35a7ff';ctx.fillRect(W-70-camX,0,70,560);
-  // routes
-  ctx.fillStyle='#3a3f47';
-  for(let i=0;i<=8;i++)ctx.fillRect(i*300-camX,0,64,560);
-  for(let i=0;i<=6;i++)ctx.fillRect(0,i*300-camY,860,64);
-  ctx.fillStyle='#ffe45e';
-  for(let i=0;i<=8;i++)for(let y=0;y<560;y+=44)ctx.fillRect(i*300+30-camX,y,4,24);
-  for(let i=0;i<=6;i++)for(let x=0;x<860;x+=44)ctx.fillRect(x,i*300+30-camY,24,4);
-  // bâtiments
-  for(const b of buildings){const sx=b.x-camX,sy=b.y-camY;if(sx<-220||sy<-220||sx>880||sy>580)continue;
-    ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(sx+8,sy+8,b.w,b.h);
-    ctx.fillStyle=b.color;ctx.beginPath();ctx.roundRect(sx,sy,b.w,b.h,12);ctx.fill();
-    ctx.font='44px serif';ctx.textAlign='center';ctx.fillText(b.emoji,sx+b.w/2,sy+b.h/2+15)}
-  // mission
-  const t=hasPackage?drop:pkg,tx=t.x-camX,ty=t.y-camY;
-  ctx.fillStyle=hasPackage?'#ffd60a':'#35d461';ctx.beginPath();ctx.arc(tx,ty,26+Math.sin(frame*.12)*5,0,7);ctx.globalAlpha=.75;ctx.fill();ctx.globalAlpha=1;
-  ctx.font='30px serif';ctx.textAlign='center';ctx.fillText(hasPackage?'📦':'💰',tx,ty+10);
-  // flèche vers la mission si hors écran
-  if(tx<0||tx>860||ty<0||ty>560){const a=Math.atan2(ty-280,tx-430);
-    ctx.save();ctx.translate(430+Math.cos(a)*370,280+Math.sin(a)*225);ctx.rotate(a);
-    ctx.fillStyle='#ffd60a';ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-10,-11);ctx.lineTo(-10,11);ctx.fill();ctx.restore()}
-  cars.forEach(c=>drawCar(c,camX,camY));police.forEach(p=>drawCar(p,camX,camY));
-  if(!inCar){ctx.save();ctx.translate(player.x-camX,player.y-camY);
-    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,13,13,5,0,0,7);ctx.fill();
-    ctx.font='32px serif';ctx.textAlign='center';ctx.fillText('🧍',0,12);ctx.restore()}
-  // mini-carte
-  const mw=168,mh=126,mx=860-mw-12,my=12,sx=mw/W,sy=mh/H;
-  ctx.fillStyle='rgba(10,20,30,.82)';ctx.beginPath();ctx.roundRect(mx,my,mw,mh,10);ctx.fill();
-  ctx.fillStyle='#35a7ff';ctx.fillRect(mx+(W-70)*sx,my,70*sx,mh);
-  ctx.fillStyle='#ffd60a';ctx.beginPath();ctx.arc(mx+t.x*sx,my+t.y*sy,5,0,7);ctx.fill();
-  ctx.fillStyle='#ff2222';police.forEach(p=>{ctx.beginPath();ctx.arc(mx+p.x*sx,my+p.y*sy,4,0,7);ctx.fill()});
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+player.x*sx,my+player.y*sy,5,0,7);ctx.fill();
-  ctx.strokeStyle='#ff4fd8';ctx.strokeRect(mx+camX*sx,my+camY*sy,860*sx,560*sy);
-  ctx.textAlign='left';
-}
-function loop(){update();draw();requestAnimationFrame(loop)}
-const KEYMAP={arrowup:'up',z:'up',arrowdown:'down',s:'down',arrowleft:'left',q:'left',arrowright:'right',d:'right',shift:'shift'};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(KEYMAP[k]){keys[KEYMAP[k]]=true;e.preventDefault()}
-  if(k==='e')toggleCar()});
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(KEYMAP[k])keys[KEYMAP[k]]=false});
-document.querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-document.getElementById('btnE').addEventListener('click',toggleCar);
-say('🌴 Bienvenue à Vice City (fan-made) ! Va chercher le colis 💰');
-loop();
-</script></body></html>
+(function () {
+  'use strict';
+  // Si le CDN principal échoue, on essaie un CDN de secours, sinon message clair.
+  if (typeof THREE === 'undefined') {
+    var secours = document.createElement('script');
+    secours.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    secours.onload = function () { demarrer(); };
+    secours.onerror = function () {
+      document.getElementById('erreur').style.display = 'flex';
+    };
+    document.head.appendChild(secours);
+  } else {
+    demarrer();
+  }
+
+  function demarrer() {
+    if (typeof THREE === 'undefined') {
+      document.getElementById('erreur').style.display = 'flex';
+      return;
+    }
+
+    // ---------- Constantes ----------
+    var MONDE = 120;                 // demi-taille du monde (x,z entre -120 et 120)
+    var ROUTES = [-80, -40, 0, 40, 80];
+    var COULEURS_VOITURES = [0xff4757, 0x1e90ff, 0xffa502, 0x2ed573, 0xeccc68,
+      0xff6b81, 0x7bed9f, 0x70a1ff, 0xf8a5c2, 0xffffff, 0x5352ed, 0xff7f50];
+    var COULEURS_BATIMENTS = [0xffb8c6, 0xffd6a5, 0xfdffb6, 0xcaffbf, 0x9bf6ff,
+      0xa0c4ff, 0xbdb2ff, 0xffc6ff, 0xffe5d9, 0xd8f3dc, 0xf1c0e8, 0xcfbaf0];
+
+    function alea(min, max) { return min + Math.random() * (max - min); }
+    function choix(tab) { return tab[Math.floor(Math.random() * tab.length)]; }
+    function borner(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function ecartAngle(a, b) {
+      var d = (a - b) % (Math.PI * 2);
+      if (d > Math.PI) d -= Math.PI * 2;
+      if (d < -Math.PI) d += Math.PI * 2;
+      return d;
+    }
+
+    // ---------- Rendu / scène ----------
+    var renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if ('outputEncoding' in renderer && THREE.sRGBEncoding) {
+      renderer.outputEncoding = THREE.sRGBEncoding;
+    }
+    renderer.domElement.className = 'webgl';
+    document.getElementById('jeu').appendChild(renderer.domElement);
+
+    var scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0xf2a0b5, 90, 320);
+
+    var camera = new THREE.PerspectiveCamera(62,
+      window.innerWidth / window.innerHeight, 0.1, 900);
+
+    // Ciel dégradé coucher de soleil (grande sphère avec texture canvas)
+    (function ciel() {
+      var c = document.createElement('canvas'); c.width = 16; c.height = 256;
+      var g = c.getContext('2d');
+      var grad = g.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, '#3a1c71');
+      grad.addColorStop(0.35, '#8e4a9e');
+      grad.addColorStop(0.62, '#d76d77');
+      grad.addColorStop(0.82, '#ff9e7d');
+      grad.addColorStop(1, '#ffd29d');
+      g.fillStyle = grad; g.fillRect(0, 0, 16, 256);
+      var tex = new THREE.CanvasTexture(c);
+      var sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(420, 24, 16),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })
+      );
+      scene.add(sphere);
+      // Soleil bas sur l'horizon
+      var soleilDisque = new THREE.Mesh(
+        new THREE.CircleGeometry(26, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffe3a3, fog: false })
+      );
+      soleilDisque.position.set(-260, 55, -300);
+      soleilDisque.lookAt(0, 20, 0);
+      scene.add(soleilDisque);
+    })();
+
+    scene.add(new THREE.HemisphereLight(0xffd9ec, 0x4a3a6b, 0.85));
+    var soleil = new THREE.DirectionalLight(0xffc38b, 1.35);
+    soleil.position.set(-90, 110, -70);
+    soleil.castShadow = true;
+    soleil.shadow.mapSize.set(2048, 2048);
+    soleil.shadow.camera.left = -140; soleil.shadow.camera.right = 140;
+    soleil.shadow.camera.top = 140; soleil.shadow.camera.bottom = -140;
+    soleil.shadow.camera.far = 380;
+    soleil.shadow.bias = -0.0006;
+    scene.add(soleil);
+
+    // ---------- Sol : une grande texture canvas (routes + marquages) ----------
+    var colliders = []; // {x, z, hw, hd} boîtes des bâtiments
+    (function sol() {
+      var T = 1024, c = document.createElement('canvas');
+      c.width = T; c.height = T;
+      var g = c.getContext('2d');
+      var e = T / (MONDE * 2); // pixels par mètre
+      function X(x) { return (x + MONDE) * e; }
+      function Z(z) { return (z + MONDE) * e; }
+      // Herbe / trottoirs
+      g.fillStyle = '#3f9e6e'; g.fillRect(0, 0, T, T);
+      g.fillStyle = '#46b57c';
+      for (var i = 0; i < 900; i++) {
+        g.fillRect(Math.random() * T, Math.random() * T, 3, 3);
+      }
+      // Plage à l'est
+      g.fillStyle = '#f7dc9a'; g.fillRect(X(92), 0, T - X(92), T);
+      g.fillStyle = '#f2cf83'; g.fillRect(X(92), 0, 4, T);
+      // Routes
+      ROUTES.forEach(function (r) {
+        g.fillStyle = '#cfd4dc'; // trottoir
+        g.fillRect(X(r - 8), 0, 16 * e, T);
+        g.fillRect(0, Z(r - 8), T, 16 * e);
+        g.fillStyle = '#3d3a52'; // asphalte
+        g.fillRect(X(r - 6), 0, 12 * e, T);
+        g.fillRect(0, Z(r - 6), T, 12 * e);
+      });
+      // Marquages : lignes centrales en pointillés
+      g.fillStyle = '#ffe66d';
+      ROUTES.forEach(function (r) {
+        for (var p = -MONDE; p < MONDE; p += 8) {
+          g.fillRect(X(r) - 1.5, Z(p), 3, 4 * e);
+          g.fillRect(X(p), Z(r) - 1.5, 4 * e, 3);
+        }
+      });
+      // Passages piétons aux intersections
+      g.fillStyle = 'rgba(255,255,255,0.85)';
+      ROUTES.forEach(function (rx) {
+        ROUTES.forEach(function (rz) {
+          for (var s = -5; s <= 5; s += 2.2) {
+            g.fillRect(X(rx + s) - 3, Z(rz - 8.6), 6, 1.6 * e);
+            g.fillRect(X(rx + s) - 3, Z(rz + 7), 6, 1.6 * e);
+          }
+        });
+      });
+      var tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      var plan = new THREE.Mesh(
+        new THREE.PlaneGeometry(MONDE * 2, MONDE * 2),
+        new THREE.MeshLambertMaterial({ map: tex })
+      );
+      plan.rotation.x = -Math.PI / 2;
+      plan.receiveShadow = true;
+      scene.add(plan);
+      // Océan au-delà de la plage
+      var ocean = new THREE.Mesh(
+        new THREE.PlaneGeometry(500, 700),
+        new THREE.MeshLambertMaterial({ color: 0x2a9dbe })
+      );
+      ocean.rotation.x = -Math.PI / 2;
+      ocean.position.set(MONDE + 240, -0.15, 0);
+      scene.add(ocean);
+    })();
+
+    // ---------- Bâtiments ----------
+    function textureFenetres() {
+      var c = document.createElement('canvas'); c.width = 128; c.height = 256;
+      var g = c.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 256);
+      for (var y = 10; y < 246; y += 26) {
+        for (var x = 10; x < 118; x += 26) {
+          var allumee = Math.random() < 0.4;
+          g.fillStyle = allumee ? '#ffd93b' : '#33506e';
+          g.fillRect(x, y, 16, 18);
+          g.fillStyle = 'rgba(255,255,255,0.35)';
+          g.fillRect(x, y, 16, 5);
+        }
+      }
+      return new THREE.CanvasTexture(c);
+    }
+    (function batiments() {
+      var textures = [textureFenetres(), textureFenetres(), textureFenetres()];
+      var geoUnite = new THREE.BoxGeometry(1, 1, 1);
+      var centres = [-100, -60, -20, 20, 60];
+      centres.forEach(function (cx) {
+        [-100, -60, -20, 20, 60, 100].forEach(function (cz) {
+          if (Math.random() < 0.12) return; // quelques terrains vagues
+          var w = alea(16, 24), d = alea(16, 24), h = alea(9, 38);
+          var couleur = choix(COULEURS_BATIMENTS);
+          var matFacade = new THREE.MeshLambertMaterial({
+            color: couleur, map: choix(textures)
+          });
+          var matToit = new THREE.MeshLambertMaterial({ color: 0x8d7d9b });
+          var bat = new THREE.Mesh(geoUnite,
+            [matFacade, matFacade, matToit, matToit, matFacade, matFacade]);
+          bat.scale.set(w, h, d);
+          bat.position.set(cx + alea(-2, 2), h / 2, cz + alea(-2, 2));
+          bat.castShadow = true;
+          bat.receiveShadow = true;
+          scene.add(bat);
+          colliders.push({ x: bat.position.x, z: bat.position.z, hw: w / 2, hd: d / 2 });
+          // Petit toit / clim sur certains bâtiments
+          if (Math.random() < 0.5) {
+            var toit = new THREE.Mesh(geoUnite, matToit);
+            toit.scale.set(w * 0.35, 1.6, d * 0.35);
+            toit.position.set(bat.position.x + alea(-3, 3), h + 0.8,
+              bat.position.z + alea(-3, 3));
+            toit.castShadow = true;
+            scene.add(toit);
+          }
+        });
+      });
+    })();
+
+    // ---------- Palmiers et lampadaires (géométries partagées) ----------
+    (function vegetation() {
+      var geoTronc = new THREE.CylinderGeometry(0.22, 0.38, 6.5, 6);
+      var matTronc = new THREE.MeshLambertMaterial({ color: 0x9a6b4f });
+      var geoFeuille = new THREE.ConeGeometry(0.5, 4.6, 5);
+      geoFeuille.translate(0, 2.3, 0);
+      geoFeuille.scale(1, 1, 0.22);
+      var matFeuille = new THREE.MeshLambertMaterial({ color: 0x2fbf71 });
+      function palmier(x, z) {
+        var p = new THREE.Group();
+        var tronc = new THREE.Mesh(geoTronc, matTronc);
+        tronc.position.y = 3.25;
+        tronc.rotation.z = alea(-0.1, 0.1);
+        tronc.castShadow = true;
+        p.add(tronc);
+        for (var i = 0; i < 6; i++) {
+          var f = new THREE.Mesh(geoFeuille, matFeuille);
+          f.position.y = 6.5;
+          f.rotation.y = (i / 6) * Math.PI * 2 + alea(-0.2, 0.2);
+          f.rotation.x = alea(0.85, 1.15);
+          f.castShadow = true;
+          // rotation autour du sommet : on incline après rotation Y
+          var pivot = new THREE.Group();
+          pivot.position.y = 6.5;
+          pivot.rotation.y = f.rotation.y;
+          f.position.y = 0; f.rotation.y = 0;
+          pivot.add(f);
+          p.add(pivot);
+        }
+        var noix = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6),
+          new THREE.MeshLambertMaterial({ color: 0x6b4f35 }));
+        noix.position.y = 6.35;
+        p.add(noix);
+        p.position.set(x, 0, z);
+        var s = alea(0.85, 1.25);
+        p.scale.set(s, s, s);
+        scene.add(p);
+      }
+      // Le long des routes et sur la plage
+      for (var i = 0; i < 46; i++) {
+        var r = choix(ROUTES);
+        var p = alea(-112, 112);
+        var cote = Math.random() < 0.5 ? -9.5 : 9.5;
+        if (Math.random() < 0.5) palmier(r + cote, p); else palmier(p, r + cote);
+      }
+      for (var j = 0; j < 16; j++) palmier(alea(96, 114), alea(-114, 114));
+
+      var geoPoteau = new THREE.CylinderGeometry(0.12, 0.16, 5.6, 6);
+      var matPoteau = new THREE.MeshLambertMaterial({ color: 0x4a4a5e });
+      var geoLampe = new THREE.SphereGeometry(0.34, 10, 8);
+      var matLampe = new THREE.MeshBasicMaterial({ color: 0xfff2b0 });
+      ROUTES.forEach(function (r) {
+        for (var p = -100; p <= 100; p += 40) {
+          [[r + 7.4, p + 12], [p + 12, r - 7.4]].forEach(function (pos) {
+            var poteau = new THREE.Mesh(geoPoteau, matPoteau);
+            poteau.position.set(pos[0], 2.8, pos[1]);
+            poteau.castShadow = true;
+            scene.add(poteau);
+            var lampe = new THREE.Mesh(geoLampe, matLampe);
+            lampe.position.set(pos[0], 5.75, pos[1]);
+            scene.add(lampe);
+          });
+        }
+      });
+    })();
+
+    // Collision cercle contre bâtiments + limites du monde.
+    // Retourne true si une collision a été corrigée.
+    function resoudreCollisions(pos, rayon) {
+      var touche = false;
+      for (var i = 0; i < colliders.length; i++) {
+        var b = colliders[i];
+        var cx = borner(pos.x, b.x - b.hw, b.x + b.hw);
+        var cz = borner(pos.z, b.z - b.hd, b.z + b.hd);
+        var dx = pos.x - cx, dz = pos.z - cz;
+        var d2 = dx * dx + dz * dz;
+        if (d2 < rayon * rayon) {
+          touche = true;
+          if (d2 > 0.0001) {
+            var d = Math.sqrt(d2);
+            pos.x = cx + (dx / d) * rayon;
+            pos.z = cz + (dz / d) * rayon;
+          } else {
+            // Centre dans la boîte : pousser vers le bord le plus proche
+            var gauche = Math.abs(pos.x - (b.x - b.hw));
+            var droite = Math.abs(pos.x - (b.x + b.hw));
+            var haut = Math.abs(pos.z - (b.z - b.hd));
+            var bas = Math.abs(pos.z - (b.z + b.hd));
+            var m = Math.min(gauche, droite, haut, bas);
+            if (m === gauche) pos.x = b.x - b.hw - rayon;
+            else if (m === droite) pos.x = b.x + b.hw + rayon;
+            else if (m === haut) pos.z = b.z - b.hd - rayon;
+            else pos.z = b.z + b.hd + rayon;
+          }
+        }
+      }
+      pos.x = borner(pos.x, -MONDE + 3, MONDE - 3);
+      pos.z = borner(pos.z, -MONDE + 3, MONDE - 3);
+      return touche;
+    }
+
+    // ---------- Personnage ----------
+    function creerPersonnage() {
+      var groupe = new THREE.Group();
+      var matPeau = new THREE.MeshLambertMaterial({ color: 0xf2c49b });
+      var matHaut = new THREE.MeshLambertMaterial({ color: 0xff5d8f });
+      var matBas = new THREE.MeshLambertMaterial({ color: 0x2b50aa });
+      var matChaussures = new THREE.MeshLambertMaterial({ color: 0xffffff });
+
+      var torse = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.95, 0.44), matHaut);
+      torse.position.y = 1.32;
+      torse.castShadow = true;
+      groupe.add(torse);
+
+      var tete = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), matPeau);
+      tete.position.y = 2.12;
+      tete.castShadow = true;
+      groupe.add(tete);
+      // Casquette
+      var casquette = new THREE.Mesh(
+        new THREE.SphereGeometry(0.37, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshLambertMaterial({ color: 0x00c2a8 }));
+      casquette.position.y = 2.18;
+      groupe.add(casquette);
+      var visiere = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.42),
+        casquette.material);
+      visiere.position.set(0, 2.2, 0.48);
+      groupe.add(visiere);
+      // Yeux
+      [-0.12, 0.12].forEach(function (x) {
+        var oeil = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6),
+          new THREE.MeshBasicMaterial({ color: 0x222222 }));
+        oeil.position.set(x, 2.16, 0.31);
+        groupe.add(oeil);
+      });
+
+      function membre(x, y, mat, longueur, epaisseur) {
+        var pivot = new THREE.Group();
+        pivot.position.set(x, y, 0);
+        var mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(epaisseur, longueur, epaisseur), mat);
+        mesh.position.y = -longueur / 2;
+        mesh.castShadow = true;
+        pivot.add(mesh);
+        groupe.add(pivot);
+        return pivot;
+      }
+      var brasG = membre(-0.52, 1.72, matHaut, 0.78, 0.24);
+      var brasD = membre(0.52, 1.72, matHaut, 0.78, 0.24);
+      var jambeG = membre(-0.2, 0.88, matBas, 0.85, 0.3);
+      var jambeD = membre(0.2, 0.88, matBas, 0.85, 0.3);
+      [jambeG, jambeD].forEach(function (jambe) {
+        var chaussure = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.52),
+          matChaussures);
+        chaussure.position.set(0, -0.85, 0.1);
+        jambe.add(chaussure);
+      });
+      return { groupe: groupe, brasG: brasG, brasD: brasD, jambeG: jambeG, jambeD: jambeD };
+    }
+
+    var perso = creerPersonnage();
+    var joueur = {
+      groupe: perso.groupe,
+      pos: new THREE.Vector3(4, 0, 14),
+      cap: Math.PI,           // regarde vers -z
+      vitesseAnim: 0,
+      phase: 0,
+      enVoiture: null         // objet voiture conduite, ou null à pied
+    };
+    joueur.groupe.position.copy(joueur.pos);
+    scene.add(joueur.groupe);
+
+    // ---------- Voitures ----------
+    var geoRoue = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 14);
+    geoRoue.rotateZ(Math.PI / 2);
+    var matRoue = new THREE.MeshLambertMaterial({ color: 0x1c1c22 });
+    var geoEnjoliveur = new THREE.CylinderGeometry(0.2, 0.2, 0.36, 10);
+    geoEnjoliveur.rotateZ(Math.PI / 2);
+    var matEnjoliveur = new THREE.MeshLambertMaterial({ color: 0xd9dee6 });
+    var matVitre = new THREE.MeshLambertMaterial({ color: 0x18324a });
+    var matPhare = new THREE.MeshBasicMaterial({ color: 0xfff6c9 });
+    var matFeuArriere = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+
+    function creerVoiture(couleur, estPolice) {
+      var groupe = new THREE.Group();
+      var matCarrosserie = new THREE.MeshLambertMaterial({
+        color: estPolice ? 0xf4f6fb : couleur
+      });
+      var corps = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.72, 4.6), matCarrosserie);
+      corps.position.y = 0.68;
+      corps.castShadow = true;
+      groupe.add(corps);
+      var capot = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.34, 1.15), matCarrosserie);
+      capot.position.set(0, 0.92, 1.72);
+      capot.castShadow = true;
+      groupe.add(capot);
+      var habitacle = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.78, 2.2), matVitre);
+      habitacle.position.set(0, 1.38, -0.25);
+      habitacle.castShadow = true;
+      groupe.add(habitacle);
+      var toit = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 2.0), matCarrosserie);
+      toit.position.set(0, 1.82, -0.25);
+      toit.castShadow = true;
+      groupe.add(toit);
+      // Phares et feux
+      [-0.72, 0.72].forEach(function (x) {
+        var phare = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.08), matPhare);
+        phare.position.set(x, 0.74, 2.32);
+        groupe.add(phare);
+        var feu = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.08), matFeuArriere);
+        feu.position.set(x, 0.78, -2.32);
+        groupe.add(feu);
+      });
+      var roues = [], rouesAvant = [];
+      [[-1.0, 1.55, true], [1.0, 1.55, true], [-1.0, -1.55, false], [1.0, -1.55, false]]
+        .forEach(function (p) {
+          var pivot = new THREE.Group();
+          pivot.position.set(p[0], 0.42, p[1]);
+          var roue = new THREE.Mesh(geoRoue, matRoue);
+          roue.castShadow = true;
+          pivot.add(roue);
+          pivot.add(new THREE.Mesh(geoEnjoliveur, matEnjoliveur));
+          groupe.add(pivot);
+          roues.push(roue);
+          if (p[2]) rouesAvant.push(pivot);
+        });
+
+      var gyrophares = null;
+      if (estPolice) {
+        var bande = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.4, 4.64),
+          new THREE.MeshLambertMaterial({ color: 0x1b3a8f }));
+        bande.position.y = 0.52;
+        groupe.add(bande);
+        var matRouge = new THREE.MeshBasicMaterial({ color: 0xff2244 });
+        var matBleu = new THREE.MeshBasicMaterial({ color: 0x2266ff });
+        var gyroR = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.3, 0.5), matRouge);
+        gyroR.position.set(-0.42, 2.02, -0.25);
+        var gyroB = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.3, 0.5), matBleu);
+        gyroB.position.set(0.42, 2.02, -0.25);
+        groupe.add(gyroR); groupe.add(gyroB);
+        gyrophares = { rouge: gyroR, bleu: gyroB, matRouge: matRouge, matBleu: matBleu };
+      }
+      scene.add(groupe);
+      return {
+        groupe: groupe, roues: roues, rouesAvant: rouesAvant,
+        pos: groupe.position, cap: 0, vitesse: 0,
+        police: !!estPolice, gyrophares: gyrophares,
+        possedee: false, trafic: null
+      };
+    }
+
+    var voitures = [];
+    // Voitures garées le long des routes
+    for (var i = 0; i < 12; i++) {
+      var v = creerVoiture(choix(COULEURS_VOITURES), false);
+      var route = choix(ROUTES);
+      var along = alea(-105, 105);
+      if (Math.random() < 0.5) {
+        v.pos.set(route + 4.9, 0, along);
+        v.cap = Math.random() < 0.5 ? 0 : Math.PI;
+      } else {
+        v.pos.set(along, 0, route + 4.9);
+        v.cap = Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      v.groupe.rotation.y = v.cap;
+      voitures.push(v);
+    }
+    // Une voiture juste à côté du départ, facile à prendre
+    var voitureDepart = creerVoiture(0xff5d8f, false);
+    voitureDepart.pos.set(4.9, 0, 4);
+    voitureDepart.cap = Math.PI;
+    voitureDepart.groupe.rotation.y = voitureDepart.cap;
+    voitures.push(voitureDepart);
+
+    // Voitures qui circulent (trafic)
+    for (var t = 0; t < 7; t++) {
+      var tv = creerVoiture(choix(COULEURS_VOITURES), false);
+      var axe = Math.random() < 0.5 ? 'x' : 'z';
+      var sens = Math.random() < 0.5 ? 1 : -1;
+      var voie = choix(ROUTES) + (sens > 0 ? 2.8 : -2.8);
+      tv.trafic = { axe: axe, sens: sens, voie: voie, vitesse: alea(9, 14) };
+      if (axe === 'z') {
+        tv.pos.set(voie, 0, alea(-110, 110));
+        tv.cap = sens > 0 ? 0 : Math.PI;
+      } else {
+        tv.pos.set(alea(-110, 110), 0, voie);
+        tv.cap = sens > 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      tv.groupe.rotation.y = tv.cap;
+      voitures.push(tv);
+    }
+
+    // Voiture de police (cachée tant qu'il n'y a pas d'étoile)
+    var police = creerVoiture(0xffffff, true);
+    police.pos.set(0, -50, 0);
+    police.groupe.visible = false;
+    voitures.push(police);
+
+    // ---------- Mission ----------
+    var balise = new THREE.Group();
+    var colonne = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.6, 2.6, 26, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffd93b, transparent: true,
+        opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    colonne.position.y = 13;
+    balise.add(colonne);
+    var anneau = new THREE.Mesh(
+      new THREE.TorusGeometry(2.6, 0.18, 10, 36),
+      new THREE.MeshBasicMaterial({ color: 0xffd93b }));
+    anneau.rotation.x = Math.PI / 2;
+    anneau.position.y = 0.25;
+    balise.add(anneau);
+    var colis = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9),
+      new THREE.MeshLambertMaterial({ color: 0xffb703 }));
+    colis.position.y = 1.6;
+    colis.castShadow = true;
+    balise.add(colis);
+    scene.add(balise);
+
+    var etat = {
+      argent: 100,
+      etoiles: 0,
+      mission: new THREE.Vector3(),
+      recompenses: 0,
+      dernierDelit: -99,
+      temps: 0,
+      arrestation: 0
+    };
+
+    function nouvelleMission() {
+      var x, z, essais = 0;
+      do {
+        x = choix(ROUTES) + alea(-2, 2);
+        z = choix(ROUTES) + alea(-2, 2);
+        essais++;
+      } while (Math.hypot(x - joueur.pos.x, z - joueur.pos.z) < 45 && essais < 20);
+      etat.mission.set(x, 0, z);
+      balise.position.set(x, 0, z);
+    }
+    nouvelleMission();
+
+    // ---------- HUD ----------
+    var elArgent = document.getElementById('argent');
+    var elEtoiles = document.getElementById('etoiles');
+    var elMission = document.getElementById('mission');
+    var elMessage = document.getElementById('message');
+    var elArrete = document.getElementById('arrete');
+    var elBarre = document.getElementById('barreArrete');
+    var messageTimer = null;
+    function afficherMessage(texte, duree) {
+      elMessage.textContent = texte;
+      elMessage.style.opacity = '1';
+      if (messageTimer) clearTimeout(messageTimer);
+      messageTimer = setTimeout(function () {
+        elMessage.style.opacity = '0';
+      }, duree || 2200);
+    }
+    function majHUD() {
+      elArgent.textContent = '💵 ' + etat.argent + ' $';
+      var s = '';
+      for (var i = 0; i < 5; i++) s += i < etat.etoiles ? '⭐' : '☆';
+      elEtoiles.textContent = etat.etoiles > 0 ? s : '';
+    }
+    majHUD();
+    afficherMessage('🌴 Bienvenue à Vice City !', 2600);
+
+    function commettreDelit(raison) {
+      if (etat.temps - etat.dernierDelit < 4) return;
+      etat.dernierDelit = etat.temps;
+      if (etat.etoiles < 5) etat.etoiles++;
+      majHUD();
+      afficherMessage('🚔 ' + raison + ' La police arrive !', 2000);
+      if (!police.groupe.visible) {
+        // La police apparaît à une intersection proche, pas sur le joueur
+        var angle = Math.random() * Math.PI * 2;
+        police.pos.set(
+          borner(joueur.pos.x + Math.sin(angle) * 55, -MONDE + 5, MONDE - 5), 0,
+          borner(joueur.pos.z + Math.cos(angle) * 55, -MONDE + 5, MONDE - 5));
+        police.vitesse = 0;
+        police.groupe.visible = true;
+      }
+    }
+
+    // ---------- Entrées clavier / tactile / souris ----------
+    var touches = {};
+    window.addEventListener('keydown', function (ev) {
+      touches[ev.code] = true;
+      if (ev.code === 'KeyE' && !ev.repeat) basculerVoiture();
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']
+          .indexOf(ev.code) >= 0) ev.preventDefault();
+    });
+    window.addEventListener('keyup', function (ev) { touches[ev.code] = false; });
+
+    function lierBouton(id, code) {
+      var b = document.getElementById(id);
+      function debut(ev) { ev.preventDefault(); touches[code] = true; }
+      function fin(ev) { ev.preventDefault(); touches[code] = false; }
+      b.addEventListener('pointerdown', debut);
+      b.addEventListener('pointerup', fin);
+      b.addEventListener('pointerleave', fin);
+      b.addEventListener('pointercancel', fin);
+    }
+    lierBouton('btnAvancer', 'KeyW');
+    lierBouton('btnReculer', 'KeyS');
+    lierBouton('btnGauche', 'KeyA');
+    lierBouton('btnDroite', 'KeyD');
+    document.getElementById('btnE').addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      basculerVoiture();
+    });
+
+    // Caméra : glisser souris ou doigt sur l'écran (hors boutons)
+    var camYaw = 0, camPitch = 0.42, dernierGlisser = -99;
+    var glisser = null;
+    var toile = renderer.domElement;
+    toile.addEventListener('pointerdown', function (ev) {
+      glisser = { x: ev.clientX, y: ev.clientY };
+    });
+    window.addEventListener('pointermove', function (ev) {
+      if (!glisser) return;
+      var dx = ev.clientX - glisser.x;
+      var dy = ev.clientY - glisser.y;
+      glisser.x = ev.clientX; glisser.y = ev.clientY;
+      camYaw -= dx * 0.006;
+      camPitch = borner(camPitch + dy * 0.004, 0.08, 1.15);
+      dernierGlisser = etat.temps;
+    });
+    window.addEventListener('pointerup', function () { glisser = null; });
+    window.addEventListener('pointercancel', function () { glisser = null; });
+
+    function entree() {
+      return {
+        avant: !!(touches.KeyW || touches.ArrowUp),
+        arriere: !!(touches.KeyS || touches.ArrowDown),
+        gauche: !!(touches.KeyA || touches.ArrowLeft),
+        droite: !!(touches.KeyD || touches.ArrowRight),
+        courir: !!(touches.ShiftLeft || touches.ShiftRight)
+      };
+    }
+
+    // ---------- Entrer / sortir d'une voiture ----------
+    function basculerVoiture() {
+      if (joueur.enVoiture) {
+        var v = joueur.enVoiture;
+        if (Math.abs(v.vitesse) > 3) {
+          afficherMessage('🛑 Ralentis avant de sortir !', 1500);
+          return;
+        }
+        joueur.enVoiture = null;
+        v.vitesse = 0;
+        var cote = new THREE.Vector3(Math.cos(v.cap), 0, -Math.sin(v.cap));
+        joueur.pos.copy(v.pos).addScaledVector(cote, 2.6);
+        resoudreCollisions(joueur.pos, 0.6);
+        joueur.groupe.visible = true;
+        joueur.groupe.position.copy(joueur.pos);
+        afficherMessage('🚶 Tu es sorti de la voiture', 1400);
+        return;
+      }
+      var proche = null, distMin = 4.5;
+      voitures.forEach(function (v) {
+        if (v.police) return;
+        var d = Math.hypot(v.pos.x - joueur.pos.x, v.pos.z - joueur.pos.z);
+        if (d < distMin) { distMin = d; proche = v; }
+      });
+      if (!proche) {
+        afficherMessage('🚗 Aucune voiture à côté de toi', 1400);
+        return;
+      }
+      joueur.enVoiture = proche;
+      proche.vitesse = 0;
+      joueur.groupe.visible = false;
+      if (!proche.possedee) {
+        proche.possedee = true;
+        commettreDelit("Tu as pris une voiture qui n'est pas à toi !");
+      } else {
+        afficherMessage('🚗 En route !', 1300);
+      }
+    }
+
+    // ---------- Mises à jour ----------
+    function majAPied(dt, e) {
+      var mx = 0, mz = 0;
+      var avantX = -Math.sin(camYaw), avantZ = -Math.cos(camYaw);
+      var droiteX = Math.cos(camYaw), droiteZ = -Math.sin(camYaw);
+      if (e.avant) { mx += avantX; mz += avantZ; }
+      if (e.arriere) { mx -= avantX; mz -= avantZ; }
+      if (e.droite) { mx += droiteX; mz += droiteZ; }
+      if (e.gauche) { mx -= droiteX; mz -= droiteZ; }
+      var longueur = Math.hypot(mx, mz);
+      var bouge = longueur > 0.01;
+      if (bouge) {
+        mx /= longueur; mz /= longueur;
+        var vitesse = e.courir ? 12.5 : 7;
+        joueur.pos.x += mx * vitesse * dt;
+        joueur.pos.z += mz * vitesse * dt;
+        var capVise = Math.atan2(mx, mz);
+        joueur.cap += ecartAngle(capVise, joueur.cap) * Math.min(1, dt * 12);
+        joueur.phase += dt * (e.courir ? 13 : 9);
+        joueur.vitesseAnim = Math.min(1, joueur.vitesseAnim + dt * 8);
+      } else {
+        joueur.vitesseAnim = Math.max(0, joueur.vitesseAnim - dt * 8);
+      }
+      resoudreCollisions(joueur.pos, 0.6);
+      // Ne pas traverser les voitures garées
+      voitures.forEach(function (v) {
+        if (!v.groupe.visible) return;
+        var dx = joueur.pos.x - v.pos.x, dz = joueur.pos.z - v.pos.z;
+        var d = Math.hypot(dx, dz);
+        if (d > 0.01 && d < 2.1) {
+          joueur.pos.x = v.pos.x + (dx / d) * 2.1;
+          joueur.pos.z = v.pos.z + (dz / d) * 2.1;
+        }
+      });
+      joueur.groupe.position.copy(joueur.pos);
+      joueur.groupe.rotation.y = joueur.cap;
+      // Animation marche/course
+      var balancement = Math.sin(joueur.phase) * 0.75 * joueur.vitesseAnim;
+      perso.jambeG.rotation.x = balancement;
+      perso.jambeD.rotation.x = -balancement;
+      perso.brasG.rotation.x = -balancement * 0.85;
+      perso.brasD.rotation.x = balancement * 0.85;
+      joueur.groupe.position.y =
+        Math.abs(Math.sin(joueur.phase)) * 0.09 * joueur.vitesseAnim;
+    }
+
+    function majConduite(dt, e) {
+      var v = joueur.enVoiture;
+      var VMAX = 34, VMAX_ARRIERE = -11;
+      if (e.avant) v.vitesse += 17 * dt;
+      else if (e.arriere) {
+        v.vitesse -= (v.vitesse > 0.5 ? 30 : 11) * dt; // frein puis marche arrière
+      } else {
+        // Ralentissement naturel
+        var signe = Math.sign(v.vitesse);
+        v.vitesse -= signe * Math.min(Math.abs(v.vitesse), 5.5 * dt);
+      }
+      v.vitesse = borner(v.vitesse, VMAX_ARRIERE, VMAX);
+      var direction = (e.gauche ? 1 : 0) - (e.droite ? 1 : 0);
+      if (Math.abs(v.vitesse) > 0.15) {
+        var facteur = borner(Math.abs(v.vitesse) / 9, 0, 1) *
+          (1 - Math.min(Math.abs(v.vitesse) / VMAX, 1) * 0.45);
+        v.cap += direction * 1.85 * facteur * dt * Math.sign(v.vitesse);
+      }
+      var avantX = Math.sin(v.cap), avantZ = Math.cos(v.cap);
+      v.pos.x += avantX * v.vitesse * dt;
+      v.pos.z += avantZ * v.vitesse * dt;
+      var vitesseAvant = v.vitesse;
+      if (resoudreCollisions(v.pos, 2.0)) {
+        if (Math.abs(vitesseAvant) > 11) {
+          commettreDelit('Tu as foncé dans un bâtiment !');
+        }
+        v.vitesse *= -0.25;
+      }
+      // Collisions avec les autres voitures
+      voitures.forEach(function (autre) {
+        if (autre === v || !autre.groupe.visible) return;
+        var dx = v.pos.x - autre.pos.x, dz = v.pos.z - autre.pos.z;
+        var d = Math.hypot(dx, dz);
+        if (d > 0.01 && d < 3.6) {
+          v.pos.x = autre.pos.x + (dx / d) * 3.6;
+          v.pos.z = autre.pos.z + (dz / d) * 3.6;
+          if (Math.abs(v.vitesse) > 9 && !autre.police) {
+            commettreDelit('Tu as percuté une voiture !');
+          }
+          v.vitesse *= 0.35;
+        }
+      });
+      v.groupe.rotation.y = v.cap;
+      animerRoues(v, dt, direction);
+      joueur.pos.copy(v.pos);
+      // La caméra se remet doucement derrière la voiture
+      if (etat.temps - dernierGlisser > 1.6 && Math.abs(v.vitesse) > 2) {
+        var yawVise = v.cap + Math.PI;
+        camYaw += ecartAngle(yawVise, camYaw) * Math.min(1, dt * 2.2);
+      }
+    }
+
+    function animerRoues(v, dt, direction) {
+      var rotation = (v.vitesse * dt) / 0.42;
+      v.roues.forEach(function (roue) { roue.rotation.x += rotation; });
+      v.rouesAvant.forEach(function (pivot) {
+        pivot.rotation.y = (direction || 0) * 0.42;
+      });
+    }
+
+    function majTrafic(dt) {
+      voitures.forEach(function (v) {
+        if (!v.trafic || v === joueur.enVoiture) return;
+        var tr = v.trafic;
+        // Ralentir si le joueur est juste devant
+        var dx = joueur.pos.x - v.pos.x, dz = joueur.pos.z - v.pos.z;
+        var dist = Math.hypot(dx, dz);
+        var devant = (dx * Math.sin(v.cap) + dz * Math.cos(v.cap)) > 0;
+        var vitesseCible = (dist < 9 && devant) ? 0 : tr.vitesse;
+        v.vitesse += borner(vitesseCible - v.vitesse, -22 * dt, 8 * dt);
+        if (tr.axe === 'z') {
+          v.pos.z += tr.sens * v.vitesse * dt;
+          v.pos.x = tr.voie;
+          if (v.pos.z > MONDE + 6) v.pos.z = -MONDE - 6;
+          if (v.pos.z < -MONDE - 6) v.pos.z = MONDE + 6;
+        } else {
+          v.pos.x += tr.sens * v.vitesse * dt;
+          v.pos.z = tr.voie;
+          if (v.pos.x > MONDE + 6) v.pos.x = -MONDE - 6;
+          if (v.pos.x < -MONDE - 6) v.pos.x = MONDE + 6;
+        }
+        v.groupe.rotation.y = v.cap;
+        animerRoues(v, dt, 0);
+      });
+    }
+
+    function majPolice(dt) {
+      if (etat.etoiles === 0) {
+        police.groupe.visible = false;
+        etat.arrestation = 0;
+        elArrete.style.display = 'none';
+        return;
+      }
+      if (!police.groupe.visible) police.groupe.visible = true;
+      var dx = joueur.pos.x - police.pos.x;
+      var dz = joueur.pos.z - police.pos.z;
+      var dist = Math.hypot(dx, dz);
+      var capVise = Math.atan2(dx, dz);
+      var ecart = ecartAngle(capVise, police.cap);
+      police.cap += borner(ecart, -1.9 * dt, 1.9 * dt);
+      var vitesseMax = joueur.enVoiture ? 30 : 16.5;
+      if (dist < 6) vitesseMax = Math.min(vitesseMax, 13);
+      var cible = Math.abs(ecart) > 1.9 ? 4 : vitesseMax;
+      police.vitesse += borner(cible - police.vitesse, -26 * dt, 15 * dt);
+      police.pos.x += Math.sin(police.cap) * police.vitesse * dt;
+      police.pos.z += Math.cos(police.cap) * police.vitesse * dt;
+      if (resoudreCollisions(police.pos, 2.0)) police.vitesse *= 0.4;
+      police.groupe.rotation.y = police.cap;
+      animerRoues(police, dt, borner(ecart, -1, 1));
+      // Gyrophare clignotant
+      var phase = Math.floor(etat.temps * 6) % 2 === 0;
+      police.gyrophares.matRouge.color.setHex(phase ? 0xff2244 : 0x661122);
+      police.gyrophares.matBleu.color.setHex(phase ? 0x112266 : 0x2266ff);
+      // Arrestation si la police reste collée au joueur
+      var vitesseJoueur = joueur.enVoiture
+        ? Math.abs(joueur.enVoiture.vitesse) : 0;
+      if (dist < 4.2 && vitesseJoueur < 6) {
+        etat.arrestation += dt;
+        elArrete.style.display = 'block';
+        elBarre.style.width = Math.min(100, etat.arrestation / 2.4 * 100) + '%';
+        if (etat.arrestation >= 2.4) arrestation();
+      } else {
+        etat.arrestation = Math.max(0, etat.arrestation - dt * 1.6);
+        if (etat.arrestation <= 0) elArrete.style.display = 'none';
+        else elBarre.style.width = (etat.arrestation / 2.4 * 100) + '%';
+      }
+    }
+
+    function arrestation() {
+      var amende = Math.min(etat.argent, 100 + etat.etoiles * 40);
+      etat.argent -= amende;
+      etat.etoiles = 0;
+      etat.arrestation = 0;
+      elArrete.style.display = 'none';
+      if (joueur.enVoiture) {
+        joueur.enVoiture.vitesse = 0;
+        joueur.enVoiture = null;
+      }
+      joueur.pos.set(4, 0, 14);
+      joueur.cap = Math.PI;
+      joueur.groupe.visible = true;
+      joueur.groupe.position.copy(joueur.pos);
+      police.groupe.visible = false;
+      majHUD();
+      afficherMessage('🚔 Arrêté ! Amende : ' + amende + ' $', 3000);
+    }
+
+    function majMission(dt) {
+      colis.rotation.y += dt * 2.4;
+      colis.position.y = 1.6 + Math.sin(etat.temps * 3) * 0.25;
+      anneau.scale.setScalar(1 + Math.sin(etat.temps * 4) * 0.08);
+      var dist = Math.hypot(joueur.pos.x - etat.mission.x,
+        joueur.pos.z - etat.mission.z);
+      if (dist < 3.6) {
+        var gain = 150;
+        etat.argent += gain;
+        etat.recompenses++;
+        majHUD();
+        afficherMessage('💰 Colis livré ! +' + gain + ' $', 2400);
+        nouvelleMission();
+        dist = Math.hypot(joueur.pos.x - etat.mission.x,
+          joueur.pos.z - etat.mission.z);
+      }
+      elMission.textContent = '🎯 Livre le colis au point jaune : ' +
+        Math.round(dist) + ' m';
+    }
+
+    // ---------- Mini-carte ----------
+    var mini = document.getElementById('minicarte');
+    var mg = mini.getContext('2d');
+    function dessinerMiniCarte() {
+      var T = mini.width, centre = T / 2;
+      var echelle = T / (MONDE * 2 + 16);
+      function MX(x) { return centre + x * echelle; }
+      function MZ(z) { return centre + z * echelle; }
+      mg.clearRect(0, 0, T, T);
+      mg.fillStyle = '#2e7d5b';
+      mg.fillRect(0, 0, T, T);
+      mg.fillStyle = '#f7dc9a';
+      mg.fillRect(MX(92), 0, T - MX(92), T);
+      mg.fillStyle = '#45415e';
+      ROUTES.forEach(function (r) {
+        mg.fillRect(MX(r - 6), MZ(-MONDE), 12 * echelle, MONDE * 2 * echelle);
+        mg.fillRect(MX(-MONDE), MZ(r - 6), MONDE * 2 * echelle, 12 * echelle);
+      });
+      // Voitures
+      voitures.forEach(function (v) {
+        if (!v.groupe.visible || v.police) return;
+        mg.fillStyle = v === joueur.enVoiture ? '#ffffff' : '#c9ced6';
+        mg.beginPath();
+        mg.arc(MX(v.pos.x), MZ(v.pos.z), 4, 0, Math.PI * 2);
+        mg.fill();
+      });
+      // Mission
+      mg.fillStyle = '#ffd93b';
+      mg.strokeStyle = '#8a6d00';
+      mg.lineWidth = 2;
+      mg.beginPath();
+      mg.arc(MX(etat.mission.x), MZ(etat.mission.z),
+        8 + Math.sin(etat.temps * 5) * 2, 0, Math.PI * 2);
+      mg.fill(); mg.stroke();
+      // Police
+      if (police.groupe.visible) {
+        mg.fillStyle = Math.floor(etat.temps * 6) % 2 ? '#ff2244' : '#2266ff';
+        mg.beginPath();
+        mg.arc(MX(police.pos.x), MZ(police.pos.z), 7, 0, Math.PI * 2);
+        mg.fill();
+      }
+      // Joueur (flèche dans sa direction)
+      var cap = joueur.enVoiture ? joueur.enVoiture.cap : joueur.cap;
+      mg.save();
+      mg.translate(MX(joueur.pos.x), MZ(joueur.pos.z));
+      mg.rotate(Math.atan2(Math.sin(cap), -Math.cos(cap)));
+      mg.fillStyle = '#ffffff';
+      mg.strokeStyle = '#222';
+      mg.lineWidth = 2;
+      mg.beginPath();
+      mg.moveTo(0, -11); mg.lineTo(7, 8); mg.lineTo(-7, 8); mg.closePath();
+      mg.fill(); mg.stroke();
+      mg.restore();
+    }
+
+    // ---------- Caméra troisième personne ----------
+    var cibleCam = new THREE.Vector3().copy(joueur.pos);
+    function majCamera(dt) {
+      var enVoiture = !!joueur.enVoiture;
+      var distance = enVoiture ? 15.5 : 10.5;
+      var hauteurCible = enVoiture ? 2.2 : 2.0;
+      cibleCam.lerp(joueur.pos, Math.min(1, dt * 7));
+      var horiz = Math.cos(camPitch) * distance;
+      var posVisee = new THREE.Vector3(
+        cibleCam.x + Math.sin(camYaw) * horiz,
+        Math.max(1.6, Math.sin(camPitch) * distance + 1.6),
+        cibleCam.z + Math.cos(camYaw) * horiz
+      );
+      camera.position.lerp(posVisee, Math.min(1, dt * 9));
+      camera.lookAt(cibleCam.x, hauteurCible, cibleCam.z);
+    }
+    camera.position.set(joueur.pos.x, 7, joueur.pos.z + 12);
+
+    // ---------- Boucle principale ----------
+    var horloge = new THREE.Clock();
+    var dernierePerteEtoile = 0;
+    function boucle() {
+      requestAnimationFrame(boucle);
+      var dt = Math.min(horloge.getDelta(), 0.05);
+      etat.temps += dt;
+      var e = entree();
+      if (joueur.enVoiture) majConduite(dt, e);
+      else majAPied(dt, e);
+      majTrafic(dt);
+      majPolice(dt);
+      majMission(dt);
+      // Les étoiles baissent si on reste sage un moment
+      if (etat.etoiles > 0 && etat.temps - etat.dernierDelit > 35 &&
+          etat.temps - dernierePerteEtoile > 12) {
+        dernierePerteEtoile = etat.temps;
+        etat.etoiles--;
+        majHUD();
+        if (etat.etoiles === 0) {
+          afficherMessage('😎 La police abandonne la poursuite !', 2400);
+        }
+      }
+      majCamera(dt);
+      dessinerMiniCarte();
+      renderer.render(scene, camera);
+    }
+    boucle();
+
+    window.addEventListener('resize', function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  }
+})();
+</script>
+</body>
+</html>
