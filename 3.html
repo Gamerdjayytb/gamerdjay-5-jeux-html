@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Casse-briques — gamerdjay</title>
+<style>body{margin:0;font-family:system-ui,Arial;background:#160b2e;color:#fff;text-align:center;padding:16px}canvas{background:#221145;border:3px solid #9b5cff;border-radius:12px;max-width:96vw;height:auto;touch-action:none}a{color:#cfaaff}</style></head><body>
+<h1>🧱 Casse-briques</h1><p><a href="index.html">← Retour aux jeux</a> · Score : <b id="score">0</b> · Vies : <b id="lives">3</b> · Niveau : <b id="level">1</b></p>
+<canvas id="c" width="560" height="460"></canvas><p>Souris / tactile / flèches pour la raquette · Clic ou Espace pour lancer</p>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),COLS=8,ROWS=5,BW=62,BH=22;
+let paddle,ball,bricks,score,lives,level,launched,keys={};
+const COLORS=['#ff4f6d','#ff9f1c','#ffd60a','#35d461','#35a7ff'];
+function makeBricks(){bricks=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)bricks.push({x:22+c*(BW+4),y:50+r*(BH+5),alive:true,color:COLORS[r]})}
+function resetBall(){ball={x:paddle.x+paddle.w/2,y:420,vx:0,vy:0,r:8};launched=false}
+function reset(){paddle={x:230,w:100};score=0;lives=3;level=1;makeBricks();resetBall();upd()}
+function upd(){scoreEl.textContent=score;livesEl.textContent=lives;levelEl.textContent=level}
+const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),levelEl=document.getElementById('level');
+function launch(){if(!launched){launched=true;const sp=3.6+level*.5;ball.vx=sp*.6*(Math.random()<.5?-1:1);ball.vy=-sp}}
+function loop(){requestAnimationFrame(loop);
+ if(keys.left)paddle.x-=7;if(keys.right)paddle.x+=7;paddle.x=Math.max(0,Math.min(560-paddle.w,paddle.x));
+ if(!launched){ball.x=paddle.x+paddle.w/2;ball.y=420}
+ else{ball.x+=ball.vx;ball.y+=ball.vy;
+  if(ball.x<ball.r||ball.x>560-ball.r)ball.vx*=-1;if(ball.y<ball.r)ball.vy=Math.abs(ball.vy);
+  if(ball.y>428&&ball.y<448&&ball.x>paddle.x&&ball.x<paddle.x+paddle.w){const t=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2);ball.vx=t*5;ball.vy=-Math.abs(ball.vy)-.02}
+  for(const b of bricks){if(b.alive&&ball.x>b.x&&ball.x<b.x+BW&&ball.y>b.y&&ball.y<b.y+BH){b.alive=false;ball.vy*=-1;score+=10;upd();break}}
+  if(bricks.every(b=>!b.alive)){level++;makeBricks();resetBall();upd()}
+  if(ball.y>470){lives--;upd();if(lives<=0){alert('💥 Partie terminée ! Score : '+score);reset()}else resetBall()}}
+ x.clearRect(0,0,560,460);
+ bricks.forEach(b=>{if(b.alive){x.fillStyle=b.color;x.beginPath();x.roundRect(b.x,b.y,BW,BH,5);x.fill()}});
+ x.fillStyle='#fff';x.beginPath();x.roundRect(paddle.x,432,paddle.w,14,7);x.fill();
+ x.beginPath();x.arc(ball.x,ball.y,ball.r,0,7);x.fillStyle='#ffe45e';x.fill();
+ if(!launched){x.fillStyle='#fff';x.font='18px Arial';x.textAlign='center';x.fillText('Clique ou Espace pour lancer !',280,300);x.textAlign='left'}}
+function moveTo(clientX){const r=cv.getBoundingClientRect();paddle.x=(clientX-r.left)*560/r.width-paddle.w/2}
+cv.addEventListener('pointermove',e=>moveTo(e.clientX));
+cv.addEventListener('pointerdown',e=>{moveTo(e.clientX);launch()});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='q')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;
+ if(e.code==='Space'){e.preventDefault();launch()}});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='q')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false});
+reset();loop();
+</script></body></html>

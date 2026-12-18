@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flappy — gamerdjay</title>
+<style>body{margin:0;font-family:system-ui,Arial;background:#0b2a3d;color:#fff;text-align:center;padding:16px}canvas{background:linear-gradient(#6fd3ff,#c9f2ff);border:3px solid #fff;border-radius:12px;max-width:94vw;height:auto;touch-action:none;cursor:pointer}a{color:#9be7ff}</style></head><body>
+<h1>🐤 Flappy</h1><p><a href="index.html">← Retour aux jeux</a> · Score : <b id="score">0</b> · Record : <b id="best">0</b></p>
+<canvas id="c" width="420" height="560"></canvas><p>Clic, Espace ou touche l'écran pour sauter</p>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let bird,pipes,score,best=+localStorage.flappyBest||0,state,frame;
+document.getElementById('best').textContent=best;
+function reset(){bird={y:280,v:0};pipes=[];score=0;frame=0;state='pret';upd()}
+function upd(){document.getElementById('score').textContent=score;document.getElementById('best').textContent=best}
+function flap(){if(state==='pret')state='jeu';if(state==='fini'){reset();return}bird.v=-8.2}
+function die(){state='fini';best=Math.max(best,score);localStorage.flappyBest=best;upd()}
+function loop(){requestAnimationFrame(loop);frame++;
+ if(state==='jeu'){bird.v+=0.45;bird.y+=bird.v;
+  if(frame%95===0)pipes.push({x:440,gap:110+Math.random()*300,ok:false});
+  pipes.forEach(p=>{p.x-=2.7;if(!p.ok&&p.x<70){p.ok=true;score++;upd()}
+   if(90>p.x-18&&70<p.x+70&&(bird.y<p.gap-75||bird.y>p.gap+75))die()});
+  pipes=pipes.filter(p=>p.x>-90);if(bird.y>530||bird.y<0)die()}
+ // dessin
+ x.clearRect(0,0,420,560);x.fillStyle='#fff';[[60,70],[300,50],[180,110]].forEach(c=>{x.beginPath();x.ellipse(c[0],c[1],42,16,0,0,7);x.fill()});
+ pipes.forEach(p=>{x.fillStyle='#22a447';x.fillRect(p.x,0,70,p.gap-75);x.fillRect(p.x,p.gap+75,70,560-p.gap-75);x.fillStyle='#2ecc71';x.fillRect(p.x-4,p.gap-95,78,20);x.fillRect(p.x-4,p.gap+75,78,20)});
+ x.fillStyle='#e8c872';x.fillRect(0,530,420,30);x.fillStyle='#58b368';x.fillRect(0,530,420,8);
+ x.save();x.translate(80,bird.y);x.rotate(Math.max(-.4,Math.min(.8,bird.v*.06)));x.font='38px serif';x.textAlign='center';x.fillText('🐤',0,13);x.restore();
+ x.fillStyle='#123';x.font='bold 42px Arial';x.textAlign='center';x.fillText(score,210,60);
+ if(state!=='jeu'){x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,420,560);x.fillStyle='#fff';x.font='bold 30px Arial';
+  x.fillText(state==='pret'?'Prêt ?':'💥 Perdu !',210,250);x.font='19px Arial';x.fillText(state==='pret'?'Clique ou appuie sur Espace':'Score : '+score+' — clique pour rejouer',210,290)}
+ x.textAlign='left'}
+cv.addEventListener('pointerdown',flap);
+addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='ArrowUp'){e.preventDefault();flap()}});
+reset();loop();
+</script></body></html>
