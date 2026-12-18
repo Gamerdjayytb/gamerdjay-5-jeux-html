@@ -12,15 +12,19 @@ Tu peux aussi ouvrir directement le fichier d'un jeu, par exemple `2.html`.
 
 ## 🕹️ Les jeux et leurs contrôles
 
-### 🌴🚗 Mini GTA 6 fan-made (`1.html`)
-Mini monde ouvert **3D** (Three.js), inspiré de l'ambiance Vice City au coucher de soleil : bâtiments, palmiers, plage, trafic et caméra troisième personne. **Jeu de fan, non officiel**, sans aucun asset protégé.
+### 🌴📱🚗 Mini GTA 6 fan-made (`1.html`)
+Mini monde ouvert **3D** (Three.js), inspiré de l'ambiance Vice City au coucher de soleil. Tu incarnes **Lucia**, héroïne stylisée aux cheveux longs, dans une ville avec bâtiments aux fenêtres éclairées, enseignes néon, palmiers, plage et océan animé, piétons, feux de circulation, lampadaires et trafic varié. **Jeu de fan, non officiel**, sans aucun asset protégé ni ressemblance photoréaliste.
 - **ZQSD / flèches** : se déplacer à pied ou conduire
 - **E** : entrer dans une voiture / en sortir
 - **Shift** : courir à pied
+- **P** ou bouton 📱 : ouvrir/fermer le téléphone de Lucia (le jeu se met en pause)
+- **F** ou bouton 📷 : prendre une photo / action
+- **H** : klaxon · **M** : couper/remettre le son
 - **Glisser la souris / le doigt** : tourner la caméra
-- Va au **point jaune 🎯** (colis) pour gagner de l'argent, puis une nouvelle mission apparaît.
-- Voler une voiture ou foncer dans les autres attire la **police** (étoiles ⭐) : échappe-toi ou tu te feras arrêter !
-- Mini-carte en haut à droite. Boutons tactiles sur mobile.
+- **Téléphone** : applications Missions, Carte, Messages (Jason, atelier auto, taxi…), Banque, Appareil photo et Aide. Tu reçois un SMS quand une mission commence ou se termine.
+- **6 missions différentes** qui s'enchaînent sans se répéter immédiatement : livraison de colis 📦, taxi 🚕, course aux checkpoints 🏁, colis perdu 🧳, échapper à la police 🚔 et photo touristique 📸. Chaque mission a un minuteur et une récompense ; si le temps est écoulé, réessaie depuis le téléphone.
+- Voler une voiture ou provoquer un gros accident attire la **police** (étoiles ⭐) : éloigne-toi et reste sage pour perdre les étoiles, ou tu te feras arrêter !
+- Sons de moteur, klaxon, SMS et réussite générés en WebAudio. Mini-carte en haut à droite, compteur de vitesse en voiture et boutons tactiles sur mobile.
 
 ### 🐍 Snake (`2.html`)
 - **Flèches / ZQSD** : diriger le serpent
